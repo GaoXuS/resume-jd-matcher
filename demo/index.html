@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>简历 JD 匹配评分器 Demo</title>
+    <style>
+      :root {
+        --bg: #f7f9fc;
+        --panel: #fff;
+        --text: #111827;
+        --muted: #667085;
+        --line: #dfe5ee;
+        --blue: #2563eb;
+        --green: #15945b;
+        --orange: #e27618;
+        --red: #d92d20;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family:
+          ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          "PingFang SC", "Microsoft YaHei", sans-serif;
+      }
+
+      button,
+      textarea {
+        font: inherit;
+      }
+
+      button {
+        cursor: pointer;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        min-height: 70px;
+        padding: 0 28px;
+        background: rgba(255, 255, 255, 0.94);
+        border-bottom: 1px solid var(--line);
+      }
+
+      .brand,
+      .actions,
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      h1,
+      h2,
+      h3,
+      p {
+        margin-top: 0;
+      }
+
+      h1 {
+        margin-bottom: 0;
+        font-size: 24px;
+      }
+
+      .page {
+        width: min(1480px, calc(100vw - 48px));
+        margin: 0 auto;
+        padding: 28px 0 38px;
+      }
+
+      .grid {
+        display: grid;
+        gap: 22px;
+      }
+
+      .two {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .results {
+        grid-template-columns: minmax(0, 1fr) 360px;
+      }
+
+      .score-grid {
+        grid-template-columns: 1.45fr repeat(3, 1fr);
+      }
+
+      .suggest {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) 370px;
+      }
+
+      .panel {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel);
+        padding: 22px;
+        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border-radius: 6px;
+        padding: 4px 8px;
+        font-size: 13px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      .green {
+        color: var(--green);
+        background: #eaf8f1;
+      }
+
+      .blue {
+        color: var(--blue);
+        background: #eaf1ff;
+      }
+
+      .orange {
+        color: var(--orange);
+        background: #fff3e6;
+      }
+
+      .gray {
+        color: #475467;
+        background: #f1f5f9;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 42px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 0 16px;
+        color: #1f2937;
+        background: #fff;
+        font-weight: 700;
+      }
+
+      .btn.primary {
+        border-color: var(--blue);
+        color: #fff;
+        background: var(--blue);
+      }
+
+      .btn.large {
+        min-height: 58px;
+        font-size: 18px;
+      }
+
+      .btn.full {
+        width: 100%;
+      }
+
+      textarea {
+        width: 100%;
+        min-height: 390px;
+        resize: vertical;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 18px;
+        outline: none;
+        line-height: 1.7;
+      }
+
+      .hint {
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.6;
+      }
+
+      .helper {
+        margin-top: 14px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 13px 14px;
+        color: #5f6b7a;
+        background: #f8fafc;
+        font-size: 14px;
+      }
+
+      .bottom-bar {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1.2fr;
+        gap: 18px;
+        align-items: stretch;
+        margin-top: 24px;
+      }
+
+      .info-strip {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #fff;
+        padding: 16px;
+      }
+
+      .score-card {
+        display: grid;
+        grid-template-columns: 180px minmax(0, 1fr);
+        gap: 20px;
+        align-items: center;
+      }
+
+      .ring {
+        display: grid;
+        place-items: center;
+        width: 158px;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background:
+          radial-gradient(closest-side, #fff 74%, transparent 75% 100%),
+          conic-gradient(var(--blue) 78%, #e7ecf4 0);
+      }
+
+      .ring strong {
+        display: block;
+        font-size: 54px;
+        line-height: 1;
+      }
+
+      .level {
+        margin-bottom: 10px;
+        color: var(--green);
+        font-size: 29px;
+        font-weight: 800;
+      }
+
+      .metric {
+        font-size: 34px;
+        font-weight: 800;
+        color: var(--blue);
+      }
+
+      .progress {
+        overflow: hidden;
+        width: 100%;
+        height: 8px;
+        border-radius: 999px;
+        background: #e7ecf4;
+      }
+
+      .progress span {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--blue);
+      }
+
+      .tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin: 12px 0;
+      }
+
+      ul {
+        margin: 0;
+        padding-left: 18px;
+        line-height: 1.7;
+      }
+
+      .rank-list {
+        list-style: none;
+        padding: 0;
+      }
+
+      .rank-list li {
+        display: grid;
+        grid-template-columns: 28px minmax(0, 1fr) auto;
+        gap: 10px;
+        align-items: center;
+        padding: 10px 0;
+        border-bottom: 1px solid #edf1f6;
+        font-size: 14px;
+      }
+
+      .rank {
+        display: grid;
+        place-items: center;
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        color: #fff;
+        background: #f59e0b;
+        font-size: 12px;
+        font-weight: 800;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+
+      th,
+      td {
+        border-bottom: 1px solid #edf1f6;
+        padding: 12px 8px;
+        text-align: left;
+        vertical-align: top;
+      }
+
+      .line {
+        border-left: 3px solid var(--green);
+        border-radius: 8px;
+        padding: 14px 16px;
+        background: #f5fcf8;
+        line-height: 1.75;
+        margin-bottom: 14px;
+      }
+
+      .line.old {
+        border-color: var(--orange);
+        background: #fffaf5;
+      }
+
+      .hidden {
+        display: none;
+      }
+
+      .toast {
+        position: fixed;
+        right: 24px;
+        bottom: 24px;
+        border-radius: 8px;
+        padding: 12px 16px;
+        color: #fff;
+        background: #101828;
+      }
+
+      @media (max-width: 1180px) {
+        .two,
+        .results,
+        .score-grid,
+        .suggest,
+        .bottom-bar {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 760px) {
+        .topbar {
+          flex-direction: column;
+          align-items: flex-start;
+          padding: 18px;
+        }
+
+        .page {
+          width: min(100% - 28px, 1480px);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <h1>简历 JD 匹配评分器</h1>
+        <span class="badge green">MVP Demo</span>
+      </div>
+      <div class="actions">
+        <button class="btn" onclick="showInput()">返回输入</button>
+        <button class="btn" onclick="copyReport()">复制报告</button>
+      </div>
+    </header>
+
+    <main id="input" class="page">
+      <div class="grid two">
+        <section class="panel">
+          <h2>1. 粘贴简历</h2>
+          <p class="hint">当前静态 Demo 先支持粘贴文本，上传文件放到下一版。</p>
+          <textarea id="resume" placeholder="请在此粘贴简历文本..."></textarea>
+          <div class="helper">建议使用清晰的简历版本，突出技能、项目经验和成果。</div>
+        </section>
+        <section class="panel">
+          <h2>2. 粘贴职位描述（JD）</h2>
+          <p class="hint">建议包含职位名称、职责、任职要求、技能要求等关键信息。</p>
+          <textarea id="jd" placeholder="请在此粘贴职位描述（JD）..."></textarea>
+          <div class="helper">系统会根据 JD 关键词生成匹配结果和改写建议。</div>
+        </section>
+      </div>
+      <div class="bottom-bar">
+        <div class="info-strip">
+          <strong>隐私保护</strong>
+          <div class="hint">静态 Demo 不上传、不保存输入内容。</div>
+        </div>
+        <button class="btn large" onclick="fillSample()">填充示例</button>
+        <button class="btn primary large full" onclick="analyze()">开始匹配</button>
+      </div>
+      <p id="error" class="helper hidden" style="border-color:#ffd2cc;color:#b42318"></p>
+    </main>
+
+    <main id="results" class="page hidden">
+      <div class="grid results">
+        <div class="grid">
+          <div class="grid score-grid">
+            <section class="panel score-card">
+              <div class="ring">
+                <div>
+                  <strong>78</strong>
+                  <span class="hint">/100</span>
+                </div>
+              </div>
+              <div>
+                <p class="level">较匹配</p>
+                <p class="hint">你的简历与目标职位有较高匹配度，请优化关键缺口以提升竞争力。</p>
+                <span class="badge green">超过 72% 的求职者</span>
+              </div>
+            </section>
+            <section class="panel">
+              <h3>技能覆盖</h3>
+              <span class="metric">82</span><span class="hint">/100</span>
+              <div class="progress"><span style="width:82%"></span></div>
+              <p class="hint" style="margin-top:12px">相关维度匹配度较高</p>
+            </section>
+            <section class="panel">
+              <h3>经验相关</h3>
+              <span class="metric">76</span><span class="hint">/100</span>
+              <div class="progress"><span style="width:76%"></span></div>
+              <p class="hint" style="margin-top:12px">相关维度匹配度较高</p>
+            </section>
+            <section class="panel">
+              <h3>关键词命中</h3>
+              <span class="metric">73</span><span class="hint">/100</span>
+              <div class="progress"><span style="width:73%"></span></div>
+              <p class="hint" style="margin-top:12px">相关维度匹配度较高</p>
+            </section>
+          </div>
+
+          <section class="panel">
+            <h3>优势匹配</h3>
+            <div class="tags">
+              <span class="badge green">需求分析</span>
+              <span class="badge green">产品规划</span>
+              <span class="badge green">项目管理</span>
+              <span class="badge green">用户调研</span>
+              <span class="badge green">数据分析</span>
+            </div>
+            <ul>
+              <li>已有经历能够映射到岗位职责，但需要把贡献和结果写得更具体。</li>
+              <li>简历中已经出现目标岗位需要的主要工具、业务场景或协作经验。</li>
+              <li>通过补充动作、方法、指标和结果，分数仍有明显提升空间。</li>
+            </ul>
+          </section>
+
+          <section class="panel">
+            <h3>缺口提醒</h3>
+            <div class="tags">
+              <span class="badge orange">深度学习</span>
+              <span class="badge orange">MLOps</span>
+              <span class="badge orange">数据治理</span>
+              <span class="badge orange">指标体系</span>
+            </div>
+            <ul>
+              <li>缺少与高优先级关键词直接对应的项目证明。</li>
+              <li>部分经历偏职责罗列，未突出方法、范围和量化结果。</li>
+              <li>建议补充 1-2 个能代表岗位能力的重点项目。</li>
+            </ul>
+          </section>
+
+          <section class="panel">
+            <h3>优先优化建议</h3>
+            <table>
+              <tr>
+                <th>优先级</th>
+                <th>建议项</th>
+                <th>优化建议</th>
+                <th>预计提升</th>
+              </tr>
+              <tr>
+                <td><span class="badge orange">高</span></td>
+                <td>补充产品增长项目经验</td>
+                <td>围绕用户增长、转化率、留存等指标补充项目目标、动作和结果。</td>
+                <td style="color:var(--green);font-weight:800">+10 ~ 15 分</td>
+              </tr>
+              <tr>
+                <td><span class="badge orange">高</span></td>
+                <td>加入数据驱动决策证据</td>
+                <td>把用户调研、漏斗分析、A/B 测试或指标复盘写进项目经历。</td>
+                <td style="color:var(--green);font-weight:800">+8 ~ 12 分</td>
+              </tr>
+              <tr>
+                <td><span class="badge gray">中</span></td>
+                <td>强化跨部门协作表达</td>
+                <td>说明你如何推动设计、研发、测试和业务方对齐目标。</td>
+                <td style="color:var(--green);font-weight:800">+5 ~ 8 分</td>
+              </tr>
+            </table>
+          </section>
+        </div>
+
+        <aside class="grid">
+          <section class="panel">
+            <h3>Top 缺失关键词</h3>
+            <ul class="rank-list" id="keywords"></ul>
+          </section>
+          <section class="panel">
+            <h3>简历优化建议</h3>
+            <ul class="rank-list">
+              <li><span>•</span><span>补充产品增长项目经验</span><button class="btn" onclick="showSuggestions()">去优化</button></li>
+              <li><span>•</span><span>加入数据驱动决策证据</span><button class="btn" onclick="showSuggestions()">去优化</button></li>
+              <li><span>•</span><span>强化跨部门协作表达</span><button class="btn" onclick="showSuggestions()">去优化</button></li>
+            </ul>
+            <button class="btn full" style="margin-top:18px" onclick="showSuggestions()">查看全部建议</button>
+          </section>
+        </aside>
+      </div>
+    </main>
+
+    <main id="suggestions" class="page hidden">
+      <div class="actions" style="margin-bottom:18px">
+        <button class="btn primary">经历改写</button>
+        <button class="btn">关键词</button>
+        <button class="btn">面试准备</button>
+      </div>
+      <div class="grid suggest">
+        <section class="panel">
+          <h3>原简历内容（节选）</h3>
+          <p class="hint">产品经理 | 某某科技</p>
+          <div class="line old">负责产品需求分析和文档撰写，跟进项目进度。</div>
+          <div class="line old">与设计、开发团队协作，推动产品上线。</div>
+          <div class="line old">收集用户反馈，持续优化产品体验。</div>
+          <div class="helper">原描述较笼统，缺少具体贡献、方法和量化结果。</div>
+        </section>
+        <section class="panel">
+          <h3>AI 改写建议</h3>
+          <p class="hint">产品经理 | 某某科技</p>
+          <div class="line">主导需求分析与方案设计，输出 PRD/需求文档 20+ 份，覆盖用户端与管理后台，推动 6 个核心项目按期上线。</div>
+          <div class="line">跨部门协同设计、开发与测试，建立需求评审与进度跟踪机制，项目平均交付周期缩短 20%。</div>
+          <div class="line">通过用户调研与数据分析定位关键问题，推动 12 项产品优化，核心功能使用率提升 25%。</div>
+          <div class="line">参与产品路线图规划，结合市场与用户需求制定迭代计划，驱动产品 3 个版本迭代，DAU 提升 30%。</div>
+        </section>
+        <aside class="grid">
+          <section class="panel">
+            <h3>优化影响评分</h3>
+            <p class="level">86/100</p>
+            <p class="hint">优化后更能体现你的专业能力和业务价值。</p>
+          </section>
+          <section class="panel">
+            <h3>关键词覆盖</h3>
+            <div class="tags">
+              <span class="badge green">用户增长</span>
+              <span class="badge green">数据分析</span>
+              <span class="badge green">需求分析</span>
+              <span class="badge green">产品规划</span>
+              <span class="badge orange">商业化</span>
+              <span class="badge orange">ROI</span>
+            </div>
+          </section>
+          <button class="btn primary full" onclick="copyRewrite()">复制改写</button>
+        </aside>
+      </div>
+    </main>
+
+    <div id="toast" class="toast hidden">已复制</div>
+
+    <script>
+      const sampleResume = `产品经理 | 某某科技
+2022.06 - 至今
+
+- 负责产品需求分析和文档撰写，跟进项目进度。
+- 与设计、开发团队协作，推动产品上线。
+- 收集用户反馈，持续优化产品体验。
+- 参与产品规划，输出产品方案。
+
+数据分析项目
+- 使用 SQL 分析用户行为数据，支持运营活动复盘。
+- 输出数据看板，帮助团队观察核心指标变化。`;
+
+      const sampleJd = `岗位：产品经理（增长方向）
+
+职责：
+- 负责用户增长、转化和留存相关产品规划，输出 PRD 和需求文档。
+- 结合用户调研、数据分析和竞品分析，定位业务机会并推动产品迭代。
+- 与设计、研发、运营、数据团队协作，推动项目按期上线。
+- 建立核心指标体系，持续跟踪 DAU、转化率、留存率和 ROI。`;
+
+      const report = `# 简历/JD 匹配报告
+
+目标岗位：产品经理
+匹配分数：78/100
+匹配等级：较匹配
+
+## 优势
+- 已有产品、数据分析和跨部门协作经验。
+- 经历可以映射到岗位职责。
+
+## 缺口
+- 缺少业务指标、A/B 测试、ROI 等关键词。
+- 项目描述需要补充方法、范围和量化结果。
+
+## 推荐改写
+- 主导需求分析与方案设计，输出 PRD/需求文档 20+ 份，推动 6 个核心项目按期上线。
+- 跨部门协同设计、开发与测试，项目平均交付周期缩短 20%。`;
+
+      const words = ["深度学习", "MLOps", "TensorFlow", "模型部署", "大数据处理", "数据治理", "指标体系", "特征工程", "Flink", "数据质量"];
+      document.getElementById("keywords").innerHTML = words
+        .map((word, index) => `<li><span class="rank">${index + 1}</span><span>${word}</span><span style="color:var(--red)">0/${index < 3 ? 5 - index : 3}</span></li>`)
+        .join("");
+
+      function hideAll() {
+        ["input", "results", "suggestions"].forEach((id) => document.getElementById(id).classList.add("hidden"));
+      }
+
+      function showInput() {
+        hideAll();
+        document.getElementById("input").classList.remove("hidden");
+      }
+
+      function showSuggestions() {
+        hideAll();
+        document.getElementById("suggestions").classList.remove("hidden");
+      }
+
+      function fillSample() {
+        document.getElementById("resume").value = sampleResume;
+        document.getElementById("jd").value = sampleJd;
+      }
+
+      function analyze() {
+        const resume = document.getElementById("resume").value.trim();
+        const jd = document.getElementById("jd").value.trim();
+        const error = document.getElementById("error");
+        if (resume.length < 20 || jd.length < 20) {
+          error.textContent = "请填写更完整的简历和 JD 内容。";
+          error.classList.remove("hidden");
+          return;
+        }
+        error.classList.add("hidden");
+        hideAll();
+        document.getElementById("results").classList.remove("hidden");
+      }
+
+      async function copyReport() {
+        await navigator.clipboard.writeText(report);
+        toast("报告已复制");
+      }
+
+      async function copyRewrite() {
+        await navigator.clipboard.writeText("主导需求分析与方案设计，输出 PRD/需求文档 20+ 份，推动 6 个核心项目按期上线。");
+        toast("改写已复制");
+      }
+
+      function toast(text) {
+        const node = document.getElementById("toast");
+        node.textContent = text;
+        node.classList.remove("hidden");
+        setTimeout(() => node.classList.add("hidden"), 1600);
+      }
+    </script>
+  </body>
+</html>
